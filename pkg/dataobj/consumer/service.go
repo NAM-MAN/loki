@@ -194,7 +194,7 @@ func (s *Service) starting(ctx context.Context) error {
 		return fmt.Errorf("failed to start partition instance lifecycler: %w", err)
 	}
 	if err := services.StartAndAwaitRunning(ctx, s.processor); err != nil {
-		return fmt.Errorf("failed to start downscale permitted: %w", err)
+		return fmt.Errorf("failed to start partition processor: %w", err)
 	}
 	if err := services.StartAndAwaitRunning(ctx, s.consumer); err != nil {
 		return fmt.Errorf("failed to start consumer: %w", err)
