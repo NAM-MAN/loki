@@ -27,19 +27,27 @@ var _ Array = (*UTF8)(nil)
 // MakeUTF8 panics if the number of elements does not match the length of
 // validity.
 func MakeUTF8(data []byte, offsets []int32, validity memory.Bitmap) *UTF8 {
-	numElements := max(0, len(offsets)-1)
+	arr := &UTF8{
+		validity: validity,
+		offsets:  offsets,
+		data:     data,
+	}
+	arr.init()
+	return arr
+}
 
-	if validity.Len() > 0 && validity.Len() != numElements {
-		panic("MakeUint64: length mismatch between values and validity")
+//go:noinline
+func (arr *UTF8) init() {
+	// Moving initialization of additional fields to a non-inlined init method
+	// improved the performance of the plain bytes decoder in dataset by 10%.
+
+	numElements := max(0, len(arr.offsets)-1)
+	if arr.validity.Len() > 0 && arr.validity.Len() != numElements {
+		panic("length mismatch with validity")
 	}
 
-	return &UTF8{
-		validity:  validity,
-		offsets:   offsets,
-		data:      data,
-		length:    numElements,
-		nullCount: validity.ClearCount(),
-	}
+	arr.length = numElements
+	arr.nullCount = arr.validity.ClearCount()
 }
 
 // Len returns the total number of elements in the array.
@@ -47,7 +55,7 @@ func (arr *UTF8) Len() int { return arr.length }
 
 // Nulls returns the number of null elements in the array. The number of
 // non-null elements can be calculated from Len() - Nulls().
-func (arr *UTF8) Nulls() int { return arr.nullCount }
+func (arr *UTF8) Nulls() int { return arr.validity.ClearCount() }
 
 // Get returns the value at index i. If the element at index i is null, Get
 // returns an empty string.
@@ -63,7 +71,7 @@ func (arr *UTF8) Get(i int) []byte {
 
 // IsNull returns true if the element at index i is null.
 func (arr *UTF8) IsNull(i int) bool {
-	if arr.nullCount == 0 {
+	if arr.validity.Len() == 0 {
 		return false
 	}
 	return !arr.validity.Get(i)

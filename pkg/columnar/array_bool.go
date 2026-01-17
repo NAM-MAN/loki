@@ -23,15 +23,20 @@ var _ Array = (*Bool)(nil)
 // MakeBool panics if the number of elements does not match the length of
 // validity.
 func MakeBool(values, validity memory.Bitmap) *Bool {
-	if validity.Len() > 0 && validity.Len() != values.Len() {
-		panic("MakeBool: length mismatch between values and validity")
+	arr := &Bool{
+		validity: validity,
+		values:   values,
 	}
+	arr.init()
+	return arr
+}
 
-	return &Bool{
-		validity:  validity,
-		values:    values,
-		nullCount: validity.ClearCount(),
+//go:noinline
+func (arr *Bool) init() {
+	if arr.validity.Len() > 0 && arr.validity.Len() != arr.values.Len() {
+		panic("length mismatch between values and validity")
 	}
+	arr.nullCount = arr.validity.ClearCount()
 }
 
 // Len returns the total number of elements in the array.

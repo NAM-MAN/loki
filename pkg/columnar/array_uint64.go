@@ -21,15 +21,20 @@ var _ Array = (*Uint64)(nil)
 // MakeUint64 panics if the number of elements does not match the length of
 // validity.
 func MakeUint64(values []uint64, validity memory.Bitmap) *Uint64 {
-	if validity.Len() > 0 && validity.Len() != len(values) {
-		panic("MakeUint64: length mismatch between values and validity")
+	arr := &Uint64{
+		validity: validity,
+		values:   values,
 	}
+	arr.init()
+	return arr
+}
 
-	return &Uint64{
-		validity:  validity,
-		values:    values,
-		nullCount: validity.ClearCount(),
+//go:noinline
+func (arr *Uint64) init() {
+	if arr.validity.Len() > 0 && arr.validity.Len() != len(arr.values) {
+		panic("length mismatch between values and validity")
 	}
+	arr.nullCount = arr.validity.ClearCount()
 }
 
 // Len returns the total number of elements in the array.
