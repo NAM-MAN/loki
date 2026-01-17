@@ -12,6 +12,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/grafana/loki/v3/pkg/columnar"
 	"github.com/grafana/loki/v3/pkg/dataobj/internal/streamio"
 	"github.com/grafana/loki/v3/pkg/memory"
 )
@@ -43,7 +44,7 @@ func Test_delta(t *testing.T) {
 		if !errors.Is(err, io.EOF) {
 			require.NoError(t, err)
 		}
-		for _, v := range values.([]int64) {
+		for _, v := range values.(*columnar.Int64).Values() {
 			actual = append(actual, v)
 		}
 		if err != nil {
@@ -87,7 +88,7 @@ func Fuzz_delta(f *testing.F) {
 			if err != nil && !errors.Is(err, io.EOF) {
 				t.Fatalf("error decoding: %v", err)
 			}
-			for _, v := range values.([]int64) {
+			for _, v := range values.(*columnar.Int64).Values() {
 				actual = append(actual, v)
 			}
 			if errors.Is(err, io.EOF) {
@@ -191,7 +192,7 @@ func Benchmark_deltaDecoder_Decode(b *testing.B) {
 
 					for {
 						values, err := dec.Decode(&alloc, batchSize)
-						valuesRead += len(values.([]int64))
+						valuesRead += values.Len()
 						if err != nil && errors.Is(err, io.EOF) {
 							break
 						} else if err != nil {
